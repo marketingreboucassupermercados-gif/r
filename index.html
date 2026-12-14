@@ -40,9 +40,9 @@
             const DESTINO_APP = 'https://onelink.to/yf8cad';
 
             const params = new URLSearchParams(window.location.search);
-            const l = params.get('l') || '';
-            const c = params.get('c') || '';
-            const a = params.get('a') || '';
+            const l = (params.get('l') || '').trim();
+            const c = (params.get('c') || '').trim();
+            const a = (params.get('a') || '').trim();
 
             let redirecionou = false;
             function irParaApp() {
@@ -57,22 +57,21 @@
                     irParaApp();
                 };
 
-                const trackUrl = new URL(APPS_SCRIPT_URL);
-                trackUrl.searchParams.set('acao', 'registrar');
-                if (l) trackUrl.searchParams.set('l', l);
-                if (c) trackUrl.searchParams.set('c', c);
-                if (a) trackUrl.searchParams.set('a', a);
-                trackUrl.searchParams.set('callback', cbName);
-                trackUrl.searchParams.set('_t', String(Date.now()));
+                const qs = [
+                    'acao=registrar',
+                    l ? 'l=' + encodeURIComponent(l) : '',
+                    c ? 'c=' + encodeURIComponent(c) : '',
+                    a ? 'a=' + encodeURIComponent(a) : '',
+                    'callback=' + encodeURIComponent(cbName),
+                    '_t=' + Date.now()
+                ].filter(Boolean).join('&');
 
                 const script = document.createElement('script');
-                script.src = trackUrl.toString();
-                script.onload = function () { setTimeout(irParaApp, 100); };
+                script.src = APPS_SCRIPT_URL + '?' + qs;
                 script.onerror = function () { irParaApp(); };
                 document.body.appendChild(script);
 
-                // Garantia de redirecionamento em no máximo 1.8s mesmo em 4G lento
-                setTimeout(irParaApp, 1800);
+                setTimeout(irParaApp, 2200);
             } else {
                 irParaApp();
             }

@@ -1,60 +1,92 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Club Super Plus</title>
-  <script>
-    const LINK_ANDROID = 'https://play.google.com/store/apps/details?id=br.com.izio.loyalty.reboucas&hl=pt_BR';
-    const LINK_IOS     = 'https://apps.apple.com/br/app/club-super-plus/id6443782478';
-    const LINK_OUTROS  = 'https://onelink.to/yf8cad';
-    const SCRIPT_URL   = 'https://script.google.com/macros/s/AKfycbyc-4yAa09uMiCTg-smgdvV48-8g3wW6TG9xKkSQP5JY5IsQizcEg57rtTjeCKs34MPww/exec';
-
-    (function () {
-      const params = new URLSearchParams(window.location.search);
-      const ua = navigator.userAgent || navigator.vendor || window.opera || '';
-
-      const isAndroid = /android/i.test(ua);
-      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const destino = isAndroid ? LINK_ANDROID : (isIOS ? LINK_IOS : LINK_OUTROS);
-      const dispositivo = isAndroid ? 'Android' : (isIOS ? 'iOS' : 'Desktop');
-
-      let jaRedirecionou = false;
-      function irParaLoja() {
-        if (jaRedirecionou) return;
-        jaRedirecionou = true;
-        window.location.replace(destino);
-      }
-
-      if (params.toString()) {
-        const trackUrl = new URL(SCRIPT_URL);
-        params.forEach((valor, chave) => trackUrl.searchParams.set(chave, valor));
-        trackUrl.searchParams.set('modo', 'pixel');
-        trackUrl.searchParams.set('ua', dispositivo);
-        trackUrl.searchParams.set('_t', String(Date.now()));
-
-        // Disparo via Image() segue o redirecionamento 302 do Google Apps Script sem bloqueio
-        const beacon = new Image();
-        beacon.onload = irParaLoja;
-        beacon.onerror = irParaLoja;
-        beacon.src = trackUrl.toString();
-
-        // Garante abertura da loja em no máximo 800ms mesmo em internet lenta
-        setTimeout(irParaLoja, 800);
-      } else {
-        irParaLoja();
-      }
-    })();
-  </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Club Super Plus</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f8fafc;
+            color: #334155;
+            text-align: center;
+        }
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #4f46e5;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-bottom: 14px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        p { font-size: 14px; font-weight: 500; }
+    </style>
 </head>
-<body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#334155;">
-  <p style="font-size:16px;margin-bottom:16px;">Abrindo o Club Super Plus...</p>
-  <a id="fallback-link" href="https://onelink.to/yf8cad" style="display:inline-block;padding:12px 24px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;">Abrir Loja de Aplicativos</a>
-  <script>
-    var ua2 = navigator.userAgent || '';
-    var a2 = /android/i.test(ua2);
-    var i2 = /iPad|iPhone|iPod/.test(ua2) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    document.getElementById('fallback-link').href = a2 ? 'https://play.google.com/store/apps/details?id=br.com.izio.loyalty.reboucas&hl=pt_BR' : (i2 ? 'https://apps.apple.com/br/app/club-super-plus/id6443782478' : 'https://onelink.to/yf8cad');
-  </script>
+<body>
+    <div class="spinner"></div>
+    <p>Abrindo o aplicativo...</p>
+
+    <script>
+        (function () {
+            const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyc-4yAa09uMiCTg-smgdvV48-8g3wW6TG9xKkSQP5JY5IsQizcEg57rtTjeCKs34MPww/exec';
+            const DESTINO_APP = 'https://onelink.to/yf8cad';
+
+            // Captura todos os parâmetros da URL atual (?l=...&c=... ou ?a=...)
+            const params = new URLSearchParams(window.location.search);
+            const l = params.get('l'); // Código da Loja
+            const c = params.get('c'); // Código do Canal
+            const a = params.get('a'); // Código da Ação Interna
+
+            // Monta a URL de registro para a Planilha Google
+            const trackUrl = new URL(APPS_SCRIPT_URL);
+            trackUrl.searchParams.set('acao', 'registrar');
+            if (l) trackUrl.searchParams.set('l', l);
+            if (c) trackUrl.searchParams.set('c', c);
+            if (a) trackUrl.searchParams.set('a', a);
+            trackUrl.searchParams.set('_t', String(Date.now())); // Evita cache do navegador
+
+            let redirecionou = false;
+            function irParaApp() {
+                if (redirecionou) return;
+                redirecionou = true;
+                window.location.replace(DESTINO_APP);
+            }
+
+            // Só dispara o rastreamento se houver parâmetro válido (evita contabilizar acesso direto vazio)
+            if (l || c || a) {
+                try {
+                    // keepalive garante que a requisição termine mesmo depois do redirecionamento
+                    fetch(trackUrl.toString(), {
+                        method: 'GET',
+                        mode: 'no-cors',
+                        keepalive: true,
+                        cache: 'no-store'
+                    })
+                    .catch(function () {})
+                    .finally(function () {
+                        setTimeout(irParaApp, 150);
+                    });
+
+                    // Fallback de segurança caso a rede do celular demore mais de 700ms
+                    setTimeout(irParaApp, 700);
+                } catch (err) {
+                    // Fallback via Image beacon se fetch falhar
+                    const img = new Image();
+                    img.src = trackUrl.toString();
+                    setTimeout(irParaApp, 300);
+                }
+            } else {
+                irParaApp();
+            }
+        })();
+    </script>
 </body>
 </html>

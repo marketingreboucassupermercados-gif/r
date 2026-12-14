@@ -11,7 +11,7 @@
     const SCRIPT_URL   = 'https://script.google.com/macros/s/AKfycbyc-4yAa09uMiCTg-smgdvV48-8g3wW6TG9xKkSQP5JY5IsQizcEg57rtTjeCKs34MPww/exec';
 
     (function () {
-      const qs = window.location.search || '';
+      const params = new URLSearchParams(window.location.search);
       const ua = navigator.userAgent || navigator.vendor || window.opera || '';
 
       const isAndroid = /android/i.test(ua);
@@ -19,19 +19,28 @@
       const destino = isAndroid ? LINK_ANDROID : (isIOS ? LINK_IOS : LINK_OUTROS);
       const dispositivo = isAndroid ? 'Android' : (isIOS ? 'iOS' : 'Desktop');
 
-      if (qs) {
-        const sep = qs.includes('?') ? '&' : '?';
-        const trackUrl = SCRIPT_URL + qs + sep + 'modo=pixel&ua=' + encodeURIComponent(dispositivo);
-        try {
-          if (navigator.sendBeacon) {
-            navigator.sendBeacon(trackUrl);
-          } else {
-            fetch(trackUrl, { mode: 'no-cors', keepalive: true });
-          }
-        } catch (e) {}
+      function irParaLoja() {
+        window.location.replace(destino);
       }
 
-      window.location.replace(destino);
+      if (params.toString()) {
+        const trackUrl = new URL(SCRIPT_URL);
+        params.forEach((valor, chave) => trackUrl.searchParams.set(chave, valor));
+        trackUrl.searchParams.set('modo', 'pixel');
+        trackUrl.searchParams.set('ua', dispositivo);
+        trackUrl.searchParams.set('_t', String(Date.now()));
+
+        // Dispara com keepalive e aguarda 350ms antes de trocar de página para não cortar o envio
+        try {
+          fetch(trackUrl.toString(), { mode: 'no-cors', keepalive: true })
+            .finally(irParaLoja);
+          setTimeout(irParaLoja, 400);
+        } catch (e) {
+          irParaLoja();
+        }
+      } else {
+        irParaLoja();
+      }
     })();
   </script>
 </head>

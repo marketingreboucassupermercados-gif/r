@@ -16,6 +16,8 @@
             background-color: #f8fafc;
             color: #334155;
             text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
         }
         .spinner {
             width: 36px;
@@ -27,22 +29,24 @@
             margin-bottom: 14px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
-        p { font-size: 14px; font-weight: 500; }
+        p { font-size: 14px; font-weight: 500; margin: 0 0 12px; }
+        a { font-size: 12px; color: #4f46e5; text-decoration: none; font-weight: 600; }
     </style>
 </head>
 <body>
     <div class="spinner"></div>
     <p>Abrindo o aplicativo...</p>
+    <a href="https://onelink.to/yf8cad">Continuar para o Club Super Plus</a>
 
     <script>
         (function () {
-            const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyc-4yAa09uMiCTg-smgdvV48-8g3wW6TG9xKkSQP5JY5IsQizcEg57rtTjeCKs34MPww/exec';
+            const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYanosnlVra8Q4szkUZqlrAg1EJvQRQ6HZ8RoJmS2zUpyYBoSUIa17gFW5b2OZTmN4/exec';
             const DESTINO_APP = 'https://onelink.to/yf8cad';
 
             const params = new URLSearchParams(window.location.search);
-            const l = (params.get('l') || '').trim();
-            const c = (params.get('c') || '').trim();
-            const a = (params.get('a') || '').trim();
+            const l = (params.get('l') || params.get('L') || '').trim();
+            const c = (params.get('c') || params.get('C') || '').trim();
+            const a = (params.get('a') || params.get('A') || '').trim();
 
             let redirecionou = false;
             function irParaApp() {
@@ -52,7 +56,7 @@
             }
 
             if (l || c || a) {
-                const cbName = 'qrRegCb_' + Date.now();
+                const cbName = 'qrRegCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
                 window[cbName] = function () {
                     irParaApp();
                 };
@@ -71,7 +75,7 @@
                 script.onerror = function () { irParaApp(); };
                 document.body.appendChild(script);
 
-                setTimeout(irParaApp, 2200);
+                setTimeout(irParaApp, 3500);
             } else {
                 irParaApp();
             }

@@ -39,19 +39,10 @@
             const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyc-4yAa09uMiCTg-smgdvV48-8g3wW6TG9xKkSQP5JY5IsQizcEg57rtTjeCKs34MPww/exec';
             const DESTINO_APP = 'https://onelink.to/yf8cad';
 
-            // Captura todos os parâmetros da URL atual (?l=...&c=... ou ?a=...)
             const params = new URLSearchParams(window.location.search);
-            const l = params.get('l'); // Código da Loja
-            const c = params.get('c'); // Código do Canal
-            const a = params.get('a'); // Código da Ação Interna
-
-            // Monta a URL de registro para a Planilha Google
-            const trackUrl = new URL(APPS_SCRIPT_URL);
-            trackUrl.searchParams.set('acao', 'registrar');
-            if (l) trackUrl.searchParams.set('l', l);
-            if (c) trackUrl.searchParams.set('c', c);
-            if (a) trackUrl.searchParams.set('a', a);
-            trackUrl.searchParams.set('_t', String(Date.now())); // Evita cache do navegador
+            const l = params.get('l') || '';
+            const c = params.get('c') || '';
+            const a = params.get('a') || '';
 
             let redirecionou = false;
             function irParaApp() {
@@ -60,29 +51,28 @@
                 window.location.replace(DESTINO_APP);
             }
 
-            // Só dispara o rastreamento se houver parâmetro válido (evita contabilizar acesso direto vazio)
             if (l || c || a) {
-                try {
-                    // keepalive garante que a requisição termine mesmo depois do redirecionamento
-                    fetch(trackUrl.toString(), {
-                        method: 'GET',
-                        mode: 'no-cors',
-                        keepalive: true,
-                        cache: 'no-store'
-                    })
-                    .catch(function () {})
-                    .finally(function () {
-                        setTimeout(irParaApp, 150);
-                    });
+                const cbName = 'qrRegCb_' + Date.now();
+                window[cbName] = function () {
+                    irParaApp();
+                };
 
-                    // Fallback de segurança caso a rede do celular demore mais de 700ms
-                    setTimeout(irParaApp, 700);
-                } catch (err) {
-                    // Fallback via Image beacon se fetch falhar
-                    const img = new Image();
-                    img.src = trackUrl.toString();
-                    setTimeout(irParaApp, 300);
-                }
+                const trackUrl = new URL(APPS_SCRIPT_URL);
+                trackUrl.searchParams.set('acao', 'registrar');
+                if (l) trackUrl.searchParams.set('l', l);
+                if (c) trackUrl.searchParams.set('c', c);
+                if (a) trackUrl.searchParams.set('a', a);
+                trackUrl.searchParams.set('callback', cbName);
+                trackUrl.searchParams.set('_t', String(Date.now()));
+
+                const script = document.createElement('script');
+                script.src = trackUrl.toString();
+                script.onload = function () { setTimeout(irParaApp, 100); };
+                script.onerror = function () { irParaApp(); };
+                document.body.appendChild(script);
+
+                // Garantia de redirecionamento em no máximo 1.8s mesmo em 4G lento
+                setTimeout(irParaApp, 1800);
             } else {
                 irParaApp();
             }

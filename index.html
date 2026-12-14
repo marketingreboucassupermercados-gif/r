@@ -19,7 +19,10 @@
       const destino = isAndroid ? LINK_ANDROID : (isIOS ? LINK_IOS : LINK_OUTROS);
       const dispositivo = isAndroid ? 'Android' : (isIOS ? 'iOS' : 'Desktop');
 
+      let jaRedirecionou = false;
       function irParaLoja() {
+        if (jaRedirecionou) return;
+        jaRedirecionou = true;
         window.location.replace(destino);
       }
 
@@ -30,14 +33,14 @@
         trackUrl.searchParams.set('ua', dispositivo);
         trackUrl.searchParams.set('_t', String(Date.now()));
 
-        // Dispara com keepalive e aguarda 350ms antes de trocar de página para não cortar o envio
-        try {
-          fetch(trackUrl.toString(), { mode: 'no-cors', keepalive: true })
-            .finally(irParaLoja);
-          setTimeout(irParaLoja, 400);
-        } catch (e) {
-          irParaLoja();
-        }
+        // Disparo via Image() segue o redirecionamento 302 do Google Apps Script sem bloqueio
+        const beacon = new Image();
+        beacon.onload = irParaLoja;
+        beacon.onerror = irParaLoja;
+        beacon.src = trackUrl.toString();
+
+        // Garante abertura da loja em no máximo 800ms mesmo em internet lenta
+        setTimeout(irParaLoja, 800);
       } else {
         irParaLoja();
       }

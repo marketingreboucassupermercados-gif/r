@@ -24,6 +24,10 @@
         }
     </script>
 
+    <!-- Firebase App + Auth (Compat SDK) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -76,500 +80,571 @@
     <!-- Container de Notificações (Toast) -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Modal de Confirmação Customizado -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-            <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar ação</h3>
-            <p id="modal-message" class="text-sm text-slate-600 mb-6">Tem certeza que deseja continuar?</p>
-            <div class="flex justify-end gap-3">
-                <button id="modal-cancel-btn" type="button" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
-                    Cancelar
-                </button>
-                <button id="modal-confirm-btn" type="button" class="px-4 py-2.5 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition">
-                    Confirmar
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal de Senha para Zerar Dados -->
-    <div id="reset-data-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-            <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+    <!-- ===================================================================== -->
+    <!-- TELA DE LOGIN (PROTEÇÃO VIA FIREBASE AUTHENTICATION)                  -->
+    <!-- ===================================================================== -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-slate-900 px-4 py-10">
+        <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200/80 space-y-6">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-indigo-600 flex items-center justify-center shadow-lg shrink-0">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold text-slate-900">Zerar Dados de Leituras</h3>
-                    <p class="text-xs text-slate-500">Esta ação apaga permanentemente todas as leituras do Firebase.</p>
+                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">QR Retail Tracker</h1>
+                    <p class="text-xs text-slate-500">Acesso restrito • Club Super Plus</p>
                 </div>
             </div>
 
-            <form onsubmit="submitResetData(event)" class="space-y-4 mt-4">
-                <div>
-                    <label for="reset-password-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Digite a senha de administrador para confirmar:
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                <div id="api-key-setup-box" class="hidden bg-amber-50 border border-amber-200 p-3.5 rounded-2xl space-y-1.5">
+                    <label for="login-api-key" class="block text-xs font-bold text-amber-900">
+                        Chave da API da Web (Firebase Web API Key):
                     </label>
-                    <input type="password" id="reset-password-input" required autocomplete="off" placeholder="••••••••••" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none">
-                    <p id="reset-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
-                        Senha incorreta. Tente novamente.
-                    </p>
+                    <input type="text" id="login-api-key" placeholder="AIzaSy..." class="w-full bg-white border border-amber-300 text-slate-900 text-xs rounded-xl px-3 py-2 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-amber-700">Cole uma única vez (Configurações do Projeto no Firebase).</p>
                 </div>
 
-                <div class="flex justify-end gap-3 pt-2">
-                    <button onclick="closeResetDataModal()" type="button" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
-                        Cancelar
-                    </button>
-                    <button id="btn-confirm-reset-data" type="submit" class="px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition">
-                        Zerar Agora
-                    </button>
+                <div>
+                    <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1.5">E-mail de acesso</label>
+                    <input type="email" id="login-email" required autocomplete="email" placeholder="seuemail@empresa.com.br" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
                 </div>
+
+                <div>
+                    <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Senha</label>
+                    <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••••" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                </div>
+
+                <div id="login-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl"></div>
+
+                <button id="btn-login-submit" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm py-3.5 px-4 rounded-xl shadow-md transition">
+                    Entrar no Painel
+                </button>
             </form>
+
+            <p class="text-[11px] text-center text-slate-400">
+                Autenticação verificada pelo Firebase Authentication
+            </p>
         </div>
     </div>
 
-    <!-- Cabeçalho Principal e Navegação -->
-    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between py-3 gap-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-indigo-600 flex items-center justify-center shadow-lg shrink-0">
-                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm12 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zM3 16a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm13 0h2m2 0h1m-5 4h2m2 0h1m-5-2h5" />
-                            </svg>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-lg tracking-tight text-white">QR Retail Tracker</span>
-                                <span id="sync-status-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                    Firebase Conectado
-                                </span>
+    <!-- ===================================================================== -->
+    <!-- PAINEL PROTEGIDO (EXIBIDO APENAS APÓS LOGIN VÁLIDO)                   -->
+    <!-- ===================================================================== -->
+    <div id="app-wrapper" class="hidden flex-1 flex flex-col">
+
+        <!-- Modal de Confirmação Customizado -->
+        <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+                <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar ação</h3>
+                <p id="modal-message" class="text-sm text-slate-600 mb-6">Tem certeza que deseja continuar?</p>
+                <div class="flex justify-end gap-3">
+                    <button id="modal-cancel-btn" type="button" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button id="modal-confirm-btn" type="button" class="px-4 py-2.5 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Senha para Zerar Dados -->
+        <div id="reset-data-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Zerar Dados de Leituras</h3>
+                        <p class="text-xs text-slate-500">Esta ação apaga permanentemente todas as leituras do Firebase.</p>
+                    </div>
+                </div>
+
+                <form onsubmit="submitResetData(event)" class="space-y-4 mt-4">
+                    <div>
+                        <label for="reset-password-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Digite a senha de administrador para confirmar:
+                        </label>
+                        <input type="password" id="reset-password-input" required autocomplete="off" placeholder="••••••••••" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none">
+                        <p id="reset-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+                            Senha incorreta. Tente novamente.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button onclick="closeResetDataModal()" type="button" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                            Cancelar
+                        </button>
+                        <button id="btn-confirm-reset-data" type="submit" class="px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition">
+                            Zerar Agora
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cabeçalho Principal e Navegação -->
+        <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between py-3 gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-indigo-600 flex items-center justify-center shadow-lg shrink-0">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm12 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zM3 16a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm13 0h2m2 0h1m-5 4h2m2 0h1m-5-2h5" />
+                                </svg>
                             </div>
-                            <p id="sync-last-update" class="text-[11px] text-slate-400">
-                                Carregando lojas e leituras do Firebase...
-                            </p>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-lg tracking-tight text-white">QR Retail Tracker</span>
+                                    <span id="sync-status-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                        Autenticado
+                                    </span>
+                                </div>
+                                <p id="sync-last-update" class="text-[11px] text-slate-400">
+                                    Carregando lojas e leituras do Firebase...
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="syncRealScans(true)" id="btn-header-sync" type="button" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">
+                                <svg id="sync-spinner-icon" class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                <span>Sincronizar</span>
+                            </button>
+
+                            <button onclick="logoutUser()" type="button" title="Encerrar sessão" class="inline-flex items-center gap-1.5 bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/70 text-xs font-semibold px-3 py-2 rounded-xl transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                <span>Sair</span>
+                            </button>
                         </div>
                     </div>
 
-                    <button onclick="syncRealScans(true)" id="btn-header-sync" type="button" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">
-                        <svg id="sync-spinner-icon" class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        <span>Sincronizar</span>
-                    </button>
+                    <!-- Abas Principais -->
+                    <nav class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/70 overflow-x-auto" aria-label="Navegação Principal">
+                        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap bg-indigo-600 text-white shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            Dashboard
+                        </button>
+                        <button onclick="switchTab('generator')" id="tab-btn-generator" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                            </svg>
+                            QR Codes Lojas
+                        </button>
+                        <button onclick="switchTab('internal')" id="tab-btn-internal" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Ação Interna
+                        </button>
+                        <button onclick="switchTab('settings')" id="tab-btn-settings" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            <span id="nav-settings-label">Lojas & Canais</span>
+                        </button>
+                        <button onclick="switchTab('tracking')" id="tab-btn-tracking" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                            </svg>
+                            Conexão & Backup
+                        </button>
+                    </nav>
                 </div>
-
-                <!-- Abas Principais -->
-                <nav class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/70 overflow-x-auto" aria-label="Navegação Principal">
-                    <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap bg-indigo-600 text-white shadow-xs">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                        </svg>
-                        Dashboard
-                    </button>
-                    <button onclick="switchTab('generator')" id="tab-btn-generator" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                        </svg>
-                        QR Codes Lojas
-                    </button>
-                    <button onclick="switchTab('internal')" id="tab-btn-internal" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        Ação Interna
-                    </button>
-                    <button onclick="switchTab('settings')" id="tab-btn-settings" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                        <span id="nav-settings-label">Lojas & Canais</span>
-                    </button>
-                    <button onclick="switchTab('tracking')" id="tab-btn-tracking" type="button" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                        </svg>
-                        Conexão & Backup
-                    </button>
-                </nav>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Conteúdo Principal -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-        <!-- ===================================================================== -->
-        <!-- ABA 1: DASHBOARD E CRONOGRAMA                                         -->
-        <!-- ===================================================================== -->
-        <section id="view-dashboard" class="space-y-6">
-            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <h1 class="text-xl font-bold text-slate-900">Dashboard Analítico de Leituras</h1>
-                    <p class="text-sm text-slate-500">Relatório dos QR Codes abertos por canal, loja e Ação Interna (Club Super Plus).</p>
+            <!-- ===================================================================== -->
+            <!-- ABA 1: DASHBOARD E CRONOGRAMA                                         -->
+            <!-- ===================================================================== -->
+            <section id="view-dashboard" class="space-y-6">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">Dashboard Analítico de Leituras</h1>
+                        <p id="logged-user-banner" class="text-sm text-slate-500">Relatório dos QR Codes abertos por canal, loja e Ação Interna (Club Super Plus).</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="flex flex-col">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Período</span>
+                            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                                <button onclick="setGlobalPeriod('week')" data-period-btn="week" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Semana</button>
+                                <button onclick="setGlobalPeriod('month')" data-period-btn="month" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Mês</button>
+                                <button onclick="setGlobalPeriod('all')" data-period-btn="all" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Geral</button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col">
+                            <label for="dash-filter-store" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Loja / Escopo</label>
+                            <select id="dash-filter-store" onchange="renderDashboard()" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2 font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="all">Todas as Lojas + Ação Interna</option>
+                                <option value="stores_only">Apenas Lojas Físicas</option>
+                                <option value="internal_only">Apenas Ação Interna</option>
+                            </select>
+                        </div>
+
+                        <button onclick="syncRealScans(true)" type="button" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm px-4 py-2 rounded-xl shadow-xs transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Atualizar Dados
+                        </button>
+
+                        <button onclick="exportScansCsv()" type="button" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-sm px-3.5 py-2 rounded-xl transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            Exportar CSV
+                        </button>
+
+                        <button onclick="openResetDataModal()" type="button" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm px-3.5 py-2 rounded-xl transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Zerar Dados
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap items-end gap-3">
-                    <div class="flex flex-col">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Período</span>
-                        <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                <!-- 4 Cards de KPI -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Leituras no Período</p>
+                            <h3 id="kpi-total" class="text-3xl font-extrabold text-slate-900 mt-1.5">0</h3>
+                            <p id="kpi-total-sub" class="text-xs text-emerald-600 font-medium mt-1">Geral</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
+                        <div class="min-w-0 pr-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Loja Líder</p>
+                            <h3 id="kpi-top-store" class="text-lg font-bold text-slate-900 mt-2 truncate">-</h3>
+                            <p id="kpi-top-store-sub" class="text-xs text-slate-500 font-medium mt-1">0 leituras</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
+                        <div class="min-w-0 pr-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Canal Líder (Lojas)</p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span id="kpi-top-channel-icon" class="w-6 h-6 shrink-0 flex items-center justify-center"></span>
+                                <h3 id="kpi-top-channel" class="text-lg font-bold text-slate-900 truncate">-</h3>
+                            </div>
+                            <p id="kpi-top-channel-sub" class="text-xs text-slate-500 font-medium mt-1">0 leituras</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
+                        <div class="min-w-0 pr-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Destaque Ação Interna</p>
+                            <h3 id="kpi-top-internal" class="text-lg font-bold text-slate-900 mt-2 truncate">-</h3>
+                            <p id="kpi-top-internal-sub" class="text-xs text-slate-500 font-medium mt-1">0 leituras</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cronograma Diário -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Cronograma Diário de Leituras</h2>
+                            <p class="text-xs text-slate-500">Evolução diária conforme o filtro de período selecionado</p>
+                        </div>
+                        <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl self-start">
+                            <button onclick="setChartMode('line')" id="chart-mode-line" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition">Linha</button>
+                            <button onclick="setChartMode('bar')" id="chart-mode-bar" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Barras</button>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-72 sm:h-80">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Visão Geral por Canal + Visão Geral Ação Interna -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 id="dash-channels-heading" class="text-base font-bold text-slate-900">Visão Geral por Canal</h2>
+                                <p class="text-xs text-slate-500">Leituras consolidadas por canal</p>
+                            </div>
+                            <span id="dash-channels-total-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">0 leituras</span>
+                        </div>
+                        <div id="dash-general-channels-list" class="space-y-3 flex-1"></div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Visão Geral: Ação Interna</h2>
+                                <p class="text-xs text-slate-500">Ação de Ativação, Outdoors e ações personalizadas</p>
+                            </div>
+                            <span id="dash-internal-total-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-50 text-purple-700">0 leituras</span>
+                        </div>
+                        <div id="dash-general-internal-list" class="space-y-3 flex-1"></div>
+                    </div>
+                </div>
+
+                <!-- Visão por Loja -->
+                <div id="dash-stores-section" class="space-y-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Visão por Loja</h2>
+                        <p class="text-sm text-slate-500">Ativações por canal em cada loja cadastrada</p>
+                    </div>
+                    <div id="store-breakdown-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- ABA 2: GERADOR DE QR CODES (LOJAS)                                    -->
+            <!-- ===================================================================== -->
+            <section id="view-generator" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">QR Codes das Lojas</h1>
+                            <p class="text-sm text-slate-500">Pixels grandes para leitura fácil em adesivos pequenos • Abre direto a Play Store (Android) e App Store (iPhone).</p>
+                        </div>
+
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70 self-start">
                             <button onclick="setGlobalPeriod('week')" data-period-btn="week" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Semana</button>
                             <button onclick="setGlobalPeriod('month')" data-period-btn="month" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Mês</button>
                             <button onclick="setGlobalPeriod('all')" data-period-btn="all" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Geral</button>
                         </div>
                     </div>
 
-                    <div class="flex flex-col">
-                        <label for="dash-filter-store" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Loja / Escopo</label>
-                        <select id="dash-filter-store" onchange="renderDashboard()" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2 font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
-                            <option value="all">Todas as Lojas + Ação Interna</option>
-                            <option value="stores_only">Apenas Lojas Físicas</option>
-                            <option value="internal_only">Apenas Ação Interna</option>
-                        </select>
-                    </div>
+                    <hr class="border-slate-100">
 
-                    <button onclick="syncRealScans(true)" type="button" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm px-4 py-2 rounded-xl shadow-xs transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        Atualizar Dados
-                    </button>
-
-                    <button onclick="exportScansCsv()" type="button" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-sm px-3.5 py-2 rounded-xl transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        Exportar CSV
-                    </button>
-
-                    <button onclick="openResetDataModal()" type="button" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm px-3.5 py-2 rounded-xl transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                        Zerar Dados
-                    </button>
-                </div>
-            </div>
-
-            <!-- 4 Cards de KPI -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Leituras no Período</p>
-                        <h3 id="kpi-total" class="text-3xl font-extrabold text-slate-900 mt-1.5">0</h3>
-                        <p id="kpi-total-sub" class="text-xs text-emerald-600 font-medium mt-1">Geral</p>
-                    </div>
-                    <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
-                    <div class="min-w-0 pr-2">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Loja Líder</p>
-                        <h3 id="kpi-top-store" class="text-lg font-bold text-slate-900 mt-2 truncate">-</h3>
-                        <p id="kpi-top-store-sub" class="text-xs text-slate-500 font-medium mt-1">0 leituras</p>
-                    </div>
-                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
-                    <div class="min-w-0 pr-2">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Canal Líder (Lojas)</p>
-                        <div class="flex items-center gap-2 mt-2">
-                            <span id="kpi-top-channel-icon" class="w-6 h-6 shrink-0 flex items-center justify-center"></span>
-                            <h3 id="kpi-top-channel" class="text-lg font-bold text-slate-900 truncate">-</h3>
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
+                            <div>
+                                <label for="gen-filter-store" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar Loja</label>
+                                <select id="gen-filter-store" onchange="renderQRGenerator()" class="w-full sm:w-64 bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2.5 font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <option value="all">Todas as Lojas</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="gen-filter-channel" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar Canal</label>
+                                <select id="gen-filter-channel" onchange="renderQRGenerator()" class="w-full sm:w-64 bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2.5 font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <option value="all">Todos os Canais</option>
+                                </select>
+                            </div>
                         </div>
-                        <p id="kpi-top-channel-sub" class="text-xs text-slate-500 font-medium mt-1">0 leituras</p>
-                    </div>
-                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                        </svg>
+
+                        <span id="gen-count-badge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-3.5 py-2.5 rounded-xl">
+                            0 QR Codes ativos
+                        </span>
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-start justify-between">
-                    <div class="min-w-0 pr-2">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Destaque Ação Interna</p>
-                        <h3 id="kpi-top-internal" class="text-lg font-bold text-slate-900 mt-2 truncate">-</h3>
-                        <p id="kpi-top-internal-sub" class="text-xs text-slate-500 font-medium mt-1">0 leituras</p>
-                    </div>
-                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                    </div>
-                </div>
-            </div>
+                <div id="qr-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
 
-            <!-- Cronograma Diário -->
-            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Cronograma Diário de Leituras</h2>
-                        <p class="text-xs text-slate-500">Evolução diária conforme o filtro de período selecionado</p>
-                    </div>
-                    <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl self-start">
-                        <button onclick="setChartMode('line')" id="chart-mode-line" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition">Linha</button>
-                        <button onclick="setChartMode('bar')" id="chart-mode-bar" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Barras</button>
-                    </div>
-                </div>
-                <div class="relative w-full h-72 sm:h-80">
-                    <canvas id="timelineChart"></canvas>
-                </div>
-            </div>
-
-            <!-- Visão Geral por Canal + Visão Geral Ação Interna -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
-                    <div class="flex items-center justify-between gap-2 mb-4">
+            <!-- ===================================================================== -->
+            <!-- ABA 3: AÇÃO INTERNA (INDEPENDENTE DE LOJA)                            -->
+            <!-- ===================================================================== -->
+            <section id="view-internal" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
-                            <h2 id="dash-channels-heading" class="text-base font-bold text-slate-900">Visão Geral por Canal</h2>
-                            <p class="text-xs text-slate-500">Leituras consolidadas por canal</p>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 class="text-xl font-bold text-slate-900">Ação Interna</h1>
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">Independente de loja</span>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-0.5">Gerencie Ação de Ativação, Outdoors e ações personalizadas com QR Codes e endereço editável.</p>
                         </div>
-                        <span id="dash-channels-total-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">0 leituras</span>
-                    </div>
-                    <div id="dash-general-channels-list" class="space-y-3 flex-1"></div>
-                </div>
 
-                <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
-                    <div class="flex items-center justify-between gap-2 mb-4">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-900">Visão Geral: Ação Interna</h2>
-                            <p class="text-xs text-slate-500">Ação de Ativação, Outdoors e ações personalizadas</p>
-                        </div>
-                        <span id="dash-internal-total-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-50 text-purple-700">0 leituras</span>
-                    </div>
-                    <div id="dash-general-internal-list" class="space-y-3 flex-1"></div>
-                </div>
-            </div>
-
-            <!-- Visão por Loja -->
-            <div id="dash-stores-section" class="space-y-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900">Visão por Loja</h2>
-                    <p class="text-sm text-slate-500">Ativações por canal em cada loja cadastrada</p>
-                </div>
-                <div id="store-breakdown-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
-            </div>
-        </section>
-
-        <!-- ===================================================================== -->
-        <!-- ABA 2: GERADOR DE QR CODES (LOJAS)                                    -->
-        <!-- ===================================================================== -->
-        <section id="view-generator" class="hidden space-y-6">
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <h1 class="text-xl font-bold text-slate-900">QR Codes das Lojas</h1>
-                        <p class="text-sm text-slate-500">Pixels grandes para leitura fácil em adesivos pequenos • Abre direto a Play Store (Android) e App Store (iPhone).</p>
-                    </div>
-
-                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70 self-start">
-                        <button onclick="setGlobalPeriod('week')" data-period-btn="week" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Semana</button>
-                        <button onclick="setGlobalPeriod('month')" data-period-btn="month" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Mês</button>
-                        <button onclick="setGlobalPeriod('all')" data-period-btn="all" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Geral</button>
-                    </div>
-                </div>
-
-                <hr class="border-slate-100">
-
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
-                        <div>
-                            <label for="gen-filter-store" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar Loja</label>
-                            <select id="gen-filter-store" onchange="renderQRGenerator()" class="w-full sm:w-64 bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2.5 font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
-                                <option value="all">Todas as Lojas</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="gen-filter-channel" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar Canal</label>
-                            <select id="gen-filter-channel" onchange="renderQRGenerator()" class="w-full sm:w-64 bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2.5 font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
-                                <option value="all">Todos os Canais</option>
-                            </select>
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70 self-start">
+                            <button onclick="setGlobalPeriod('week')" data-period-btn="week" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Semana</button>
+                            <button onclick="setGlobalPeriod('month')" data-period-btn="month" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Mês</button>
+                            <button onclick="setGlobalPeriod('all')" data-period-btn="all" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Geral</button>
                         </div>
                     </div>
 
-                    <span id="gen-count-badge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-3.5 py-2.5 rounded-xl">
-                        0 QR Codes ativos
-                    </span>
-                </div>
-            </div>
+                    <hr class="border-slate-100">
 
-            <div id="qr-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-        </section>
-
-        <!-- ===================================================================== -->
-        <!-- ABA 3: AÇÃO INTERNA (INDEPENDENTE DE LOJA)                            -->
-        <!-- ===================================================================== -->
-        <section id="view-internal" class="hidden space-y-6">
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="text-xl font-bold text-slate-900">Ação Interna</h1>
-                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">Independente de loja</span>
-                        </div>
-                        <p class="text-sm text-slate-500 mt-0.5">Gerencie Ação de Ativação, Outdoors e ações personalizadas com QR Codes e endereço editável.</p>
-                    </div>
-
-                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70 self-start">
-                        <button onclick="setGlobalPeriod('week')" data-period-btn="week" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Semana</button>
-                        <button onclick="setGlobalPeriod('month')" data-period-btn="month" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Mês</button>
-                        <button onclick="setGlobalPeriod('all')" data-period-btn="all" type="button" class="period-pill px-3.5 py-1.5 text-xs font-bold rounded-lg transition">Geral</button>
-                    </div>
-                </div>
-
-                <hr class="border-slate-100">
-
-                <form onsubmit="addInternalItem(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 flex flex-col md:flex-row gap-3">
-                    <input type="text" id="new-internal-name" required placeholder="Nome (ex: Outdoor 4 ou Blitz Promocional)" class="md:w-64 bg-white border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-purple-500 outline-none">
-                    <input type="text" id="new-internal-obs" placeholder="Observação / Endereço (ex: Av. Alberto Maranhão, 500)" class="flex-1 bg-white border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-purple-500 outline-none">
-                    <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-xs transition shrink-0">
-                        + Adicionar QR
-                    </button>
-                </form>
-            </div>
-
-            <div id="internal-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-        </section>
-
-        <!-- ===================================================================== -->
-        <!-- ABA 4: LOJAS & CANAIS                                                 -->
-        <!-- ===================================================================== -->
-        <section id="view-settings" class="hidden space-y-6">
-            <!-- URL Curta do GitHub Pages (Base dos QR Codes) -->
-            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border-2 border-indigo-200">
-                <div class="flex items-center gap-2 mb-1">
-                    <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Redirecionador Direto</span>
-                    <h2 class="text-lg font-bold text-slate-900">URL Curta do GitHub Pages (Base dos QR Codes)</h2>
-                </div>
-                <p class="text-sm text-slate-500 mb-4">
-                    Link curto usado na geração dos QR Codes (padrão: <code class="font-mono text-indigo-600">https://marketingreboucassupermercados-gif.github.io/r/</code>).
-                </p>
-
-                <form onsubmit="saveShortBaseUrl(event)" class="flex flex-col sm:flex-row gap-3">
-                    <input type="url" id="settings-short-base-url" required placeholder="https://marketingreboucassupermercados-gif.github.io/r/" class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-4 py-3 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-xs transition shrink-0">
-                        Salvar Link Curto
-                    </button>
-                </form>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Canais Globais -->
-                <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
-                    <div class="flex items-center justify-between mb-1">
-                        <h2 class="text-lg font-bold text-slate-900">Canais de Loja</h2>
-                        <span id="settings-channels-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">6 Canais</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mb-4">Adicione novos canais ou edite o nome dos canais existentes nas lojas.</p>
-
-                    <form onsubmit="addChannel(event)" class="flex items-center gap-2 mb-4">
-                        <input type="text" id="new-channel-name" required placeholder="Novo canal (ex: Encarte / Carrinho)" class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
-                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shrink-0">
-                            + Canal
+                    <form onsubmit="addInternalItem(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 flex flex-col md:flex-row gap-3">
+                        <input type="text" id="new-internal-name" required placeholder="Nome (ex: Outdoor 4 ou Blitz Promocional)" class="md:w-64 bg-white border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-purple-500 outline-none">
+                        <input type="text" id="new-internal-obs" placeholder="Observação / Endereço (ex: Av. Alberto Maranhão, 500)" class="flex-1 bg-white border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-purple-500 outline-none">
+                        <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-xs transition shrink-0">
+                            + Adicionar QR
                         </button>
                     </form>
-
-                    <div id="settings-channels-list" class="space-y-3 flex-1"></div>
                 </div>
 
-                <!-- Lojas e Cor Personalizada -->
-                <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
-                    <h2 class="text-lg font-bold text-slate-900">Cadastro de Lojas & Ativação de Canais</h2>
-                    <p class="text-xs text-slate-500 mb-4">Clique na bolinha colorida ao lado do nome da loja para alterar sua cor no painel e ative os canais desejados.</p>
+                <div id="internal-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
 
-                    <form onsubmit="addStore(event)" class="flex items-center gap-2 mb-5">
-                        <input type="color" id="new-store-color" value="#4f46e5" title="Escolher cor da nova loja" class="store-color-picker shrink-0">
-                        <input type="text" id="new-store-name" required placeholder="Nome da loja (ex: Rebouças Centro)" class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
-                        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shrink-0">
-                            + Adicionar Loja
-                        </button>
-                    </form>
-
-                    <div id="settings-stores-list" class="space-y-4 flex-1"></div>
-                </div>
-            </div>
-
-            <div class="bg-slate-100/80 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p class="text-xs text-slate-600">
-                    <span class="font-semibold text-slate-800">Sincronização na Nuvem:</span> Lojas, cores, link curto e canais ficam salvos no nó <code class="font-mono text-indigo-600">/config</code> do seu Firebase.
-                </p>
-                <div class="flex items-center gap-2">
-                    <button onclick="openResetDataModal()" type="button" class="text-xs font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 px-3.5 py-2 rounded-lg transition">
-                        Zerar Dados de Leituras
-                    </button>
-                    <button onclick="confirmResetConfig()" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
-                        Restaurar 9 Lojas Padrão
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===================================================================== -->
-        <!-- ABA 5: CONEXÃO & BACKUP                                               -->
-        <!-- ===================================================================== -->
-        <section id="view-tracking" class="hidden space-y-6">
-            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-5">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">GitHub Pages + Firebase Realtime Database</span>
-                    <h1 class="text-xl font-bold text-slate-900 mt-2">Conexões e Exportação</h1>
-                    <p class="text-sm text-slate-500 mt-1">
-                        O QR Code abre o link curto no GitHub Pages, grava a leitura no Firebase em milissegundos e redireciona direto para o Club Super Plus.
+            <!-- ===================================================================== -->
+            <!-- ABA 4: LOJAS & CANAIS                                                 -->
+            <!-- ===================================================================== -->
+            <section id="view-settings" class="hidden space-y-6">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border-2 border-indigo-200">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Redirecionador Direto</span>
+                        <h2 class="text-lg font-bold text-slate-900">URL Curta do GitHub Pages (Base dos QR Codes)</h2>
+                    </div>
+                    <p class="text-sm text-slate-500 mb-4">
+                        Link curto usado na geração dos QR Codes (padrão: <code class="font-mono text-indigo-600">https://marketingreboucassupermercados-gif.github.io/r/</code>).
                     </p>
+
+                    <form onsubmit="saveShortBaseUrl(event)" class="flex flex-col sm:flex-row gap-3">
+                        <input type="url" id="settings-short-base-url" required placeholder="https://marketingreboucassupermercados-gif.github.io/r/" class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-4 py-3 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-xs transition shrink-0">
+                            Salvar Link Curto
+                        </button>
+                    </form>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-2">
-                        <label for="firebase-url-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                            1. URL do Firebase Realtime Database:
-                        </label>
-                        <input type="url" id="firebase-url-input" placeholder="https://qr-codes-cc8dc-default-rtdb.firebaseio.com" class="w-full bg-white border border-slate-200 text-slate-900 text-xs rounded-xl px-3.5 py-2.5 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Canais Globais -->
+                    <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
+                        <div class="flex items-center justify-between mb-1">
+                            <h2 class="text-lg font-bold text-slate-900">Canais de Loja</h2>
+                            <span id="settings-channels-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">6 Canais</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">Adicione novos canais ou edite o nome dos canais existentes nas lojas.</p>
+
+                        <form onsubmit="addChannel(event)" class="flex items-center gap-2 mb-4">
+                            <input type="text" id="new-channel-name" required placeholder="Novo canal (ex: Encarte / Carrinho)" class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shrink-0">
+                                + Canal
+                            </button>
+                        </form>
+
+                        <div id="settings-channels-list" class="space-y-3 flex-1"></div>
                     </div>
 
-                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-2">
-                        <label for="tracking-short-base-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                            2. URL Curta do GitHub Pages (QR Codes):
-                        </label>
-                        <input type="url" id="tracking-short-base-input" placeholder="https://marketingreboucassupermercados-gif.github.io/r/" class="w-full bg-white border border-slate-200 text-slate-900 text-xs rounded-xl px-3.5 py-2.5 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <!-- Lojas e Cor Personalizada -->
+                    <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col">
+                        <h2 class="text-lg font-bold text-slate-900">Cadastro de Lojas & Ativação de Canais</h2>
+                        <p class="text-xs text-slate-500 mb-4">Clique na bolinha colorida ao lado do nome da loja para alterar sua cor no painel e ative os canais desejados.</p>
+
+                        <form onsubmit="addStore(event)" class="flex items-center gap-2 mb-5">
+                            <input type="color" id="new-store-color" value="#4f46e5" title="Escolher cor da nova loja" class="store-color-picker shrink-0">
+                            <input type="text" id="new-store-name" required placeholder="Nome da loja (ex: Rebouças Centro)" class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shrink-0">
+                                + Adicionar Loja
+                            </button>
+                        </form>
+
+                        <div id="settings-stores-list" class="space-y-4 flex-1"></div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <button onclick="saveConnections()" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition">
-                        Salvar Conexões & Sincronizar
-                    </button>
-                    <button onclick="exportScansCsv()" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition">
-                        Baixar Planilha CSV (Excel)
-                    </button>
+                <div class="bg-slate-100/80 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <p class="text-xs text-slate-600">
+                        <span class="font-semibold text-slate-800">Sincronização na Nuvem:</span> Lojas, cores, link curto e canais ficam salvos no nó <code class="font-mono text-indigo-600">/config</code> do seu Firebase.
+                    </p>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openResetDataModal()" type="button" class="text-xs font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 px-3.5 py-2 rounded-lg transition">
+                            Zerar Dados de Leituras
+                        </button>
+                        <button onclick="confirmResetConfig()" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
+                            Restaurar 9 Lojas Padrão
+                        </button>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-    </main>
+            <!-- ===================================================================== -->
+            <!-- ABA 5: CONEXÃO & BACKUP                                               -->
+            <!-- ===================================================================== -->
+            <section id="view-tracking" class="hidden space-y-6">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">GitHub Pages + Firebase Auth + Realtime Database</span>
+                        <h1 class="text-xl font-bold text-slate-900 mt-2">Conexões e Exportação</h1>
+                        <p class="text-sm text-slate-500 mt-1">
+                            Painel protegido por autenticação do Firebase. Apenas usuários cadastrados no Firebase Authentication visualizam e gerenciam os dados.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-2">
+                            <label for="firebase-url-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                                1. URL do Realtime Database:
+                            </label>
+                            <input type="url" id="firebase-url-input" placeholder="https://qr-codes-cc8dc-default-rtdb.firebaseio.com" class="w-full bg-white border border-slate-200 text-slate-900 text-xs rounded-xl px-3.5 py-2.5 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-2">
+                            <label for="firebase-apikey-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                                2. Firebase Web API Key:
+                            </label>
+                            <input type="text" id="firebase-apikey-input" placeholder="AIzaSy..." class="w-full bg-white border border-slate-200 text-slate-900 text-xs rounded-xl px-3.5 py-2.5 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-2">
+                            <label for="tracking-short-base-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                                3. URL Curta (QR Codes):
+                            </label>
+                            <input type="url" id="tracking-short-base-input" placeholder="https://marketingreboucassupermercados-gif.github.io/r/" class="w-full bg-white border border-slate-200 text-slate-900 text-xs rounded-xl px-3.5 py-2.5 font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="saveConnections()" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+                            Salvar Conexões & Sincronizar
+                        </button>
+                        <button onclick="exportScansCsv()" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+                            Baixar Planilha CSV (Excel)
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
 
     <script>
         /**
          * CONSTANTES DE FÁBRICA
          */
         const DEFAULT_FIREBASE_URL = 'https://qr-codes-cc8dc-default-rtdb.firebaseio.com';
+        const DEFAULT_FIREBASE_API_KEY = 'AIzaSyD8gOeTLppOTH9AMuiGRjV7OPeTr_tdNlc';
         const DEFAULT_SHORT_BASE_URL = 'https://marketingreboucassupermercados-gif.github.io/r/';
         const DEFAULT_TARGET_URL = 'https://onelink.to/yf8cad';
-        const STORAGE_KEY = 'qr_retail_tracker_firebase_v1';
+        const STORAGE_KEY = 'qr_retail_tracker_firebase_auth_v1';
 
         const DEFAULT_ICONS = {
             totem_movel: `<svg class="w-full h-full text-indigo-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`,
@@ -631,11 +706,17 @@
             return clean;
         }
 
+        function isValidApiKey(key) {
+            const clean = String(key || '').trim();
+            return clean.length > 20 && !clean.includes('COLE_AQUI');
+        }
+
         /**
          * ESTADO DA APLICAÇÃO
          */
         let appState = {
             firebaseUrl: normalizeFirebaseBaseUrl(DEFAULT_FIREBASE_URL),
+            firebaseApiKey: isValidApiKey(DEFAULT_FIREBASE_API_KEY) ? DEFAULT_FIREBASE_API_KEY.trim() : '',
             shortBaseUrl: DEFAULT_SHORT_BASE_URL,
             targetUrl: DEFAULT_TARGET_URL,
             channels: [],
@@ -649,6 +730,7 @@
         let currentTab = 'dashboard';
         let currentChartMode = 'line';
         let timelineChartInstance = null;
+        let firebaseAuthInitialized = false;
 
         function getNextShortCode(items) {
             let n = 1;
@@ -682,38 +764,15 @@
             ];
 
             const internalItems = [
-                {
-                    id: 'acao_de_ativacao',
-                    shortCode: '1',
-                    name: 'Ação de Ativação',
-                    observation: 'Ação promocional externa',
-                    iconKey: 'ativacao'
-                },
-                {
-                    id: 'outdoor_1',
-                    shortCode: '2',
-                    name: 'Outdoor 1',
-                    observation: 'Endereço do Outdoor 1',
-                    iconKey: 'outdoor'
-                },
-                {
-                    id: 'outdoor_2',
-                    shortCode: '3',
-                    name: 'Outdoor 2',
-                    observation: 'Endereço do Outdoor 2',
-                    iconKey: 'outdoor'
-                },
-                {
-                    id: 'outdoor_3',
-                    shortCode: '4',
-                    name: 'Outdoor 3',
-                    observation: 'Endereço do Outdoor 3',
-                    iconKey: 'outdoor'
-                }
+                { id: 'acao_de_ativacao', shortCode: '1', name: 'Ação de Ativação', observation: 'Ação promocional externa', iconKey: 'ativacao' },
+                { id: 'outdoor_1', shortCode: '2', name: 'Outdoor 1', observation: 'Endereço do Outdoor 1', iconKey: 'outdoor' },
+                { id: 'outdoor_2', shortCode: '3', name: 'Outdoor 2', observation: 'Endereço do Outdoor 2', iconKey: 'outdoor' },
+                { id: 'outdoor_3', shortCode: '4', name: 'Outdoor 3', observation: 'Endereço do Outdoor 3', iconKey: 'outdoor' }
             ];
 
             return {
                 firebaseUrl: normalizeFirebaseBaseUrl(DEFAULT_FIREBASE_URL),
+                firebaseApiKey: isValidApiKey(DEFAULT_FIREBASE_API_KEY) ? DEFAULT_FIREBASE_API_KEY.trim() : '',
                 shortBaseUrl: DEFAULT_SHORT_BASE_URL,
                 targetUrl: DEFAULT_TARGET_URL,
                 channels,
@@ -786,14 +845,11 @@
                     const parsed = JSON.parse(raw);
                     appState = { ...base, ...parsed };
                     const constantUrl = normalizeFirebaseBaseUrl(DEFAULT_FIREBASE_URL);
-                    if (constantUrl) {
-                        appState.firebaseUrl = constantUrl;
-                    } else {
-                        appState.firebaseUrl = normalizeFirebaseBaseUrl(appState.firebaseUrl);
+                    if (constantUrl) appState.firebaseUrl = constantUrl;
+                    if (isValidApiKey(DEFAULT_FIREBASE_API_KEY)) {
+                        appState.firebaseApiKey = DEFAULT_FIREBASE_API_KEY.trim();
                     }
-                    if (!appState.shortBaseUrl) {
-                        appState.shortBaseUrl = DEFAULT_SHORT_BASE_URL;
-                    }
+                    if (!appState.shortBaseUrl) appState.shortBaseUrl = DEFAULT_SHORT_BASE_URL;
                     applyCloudConfig(parsed);
                     saveLocalCache();
                     return;
@@ -807,6 +863,124 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {}
+        }
+
+        /**
+         * =====================================================================
+         * AUTENTICAÇÃO VIA FIREBASE AUTHENTICATION
+         * =====================================================================
+         */
+        function initFirebaseAuth(apiKey) {
+            if (!isValidApiKey(apiKey)) {
+                document.getElementById('api-key-setup-box').classList.remove('hidden');
+                return false;
+            }
+            document.getElementById('api-key-setup-box').classList.add('hidden');
+
+            if (!firebaseAuthInitialized) {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp({
+                        apiKey: apiKey.trim(),
+                        authDomain: 'qr-codes-cc8dc.firebaseapp.com',
+                        databaseURL: appState.firebaseUrl
+                    });
+                }
+
+                firebase.auth().onAuthStateChanged((user) => {
+                    const authScreen = document.getElementById('auth-screen');
+                    const appWrapper = document.getElementById('app-wrapper');
+
+                    if (user) {
+                        authScreen.classList.add('hidden');
+                        appWrapper.classList.remove('hidden');
+                        const banner = document.getElementById('logged-user-banner');
+                        if (banner) {
+                            banner.textContent = `Conectado como ${user.email} • Relatório dos QR Codes abertos (Club Super Plus).`;
+                        }
+                        populateFilterDropdowns();
+                        switchTab(currentTab || 'dashboard');
+                        syncRealScans(false);
+                    } else {
+                        appWrapper.classList.add('hidden');
+                        authScreen.classList.remove('hidden');
+                    }
+                });
+
+                firebaseAuthInitialized = true;
+            }
+            return true;
+        }
+
+        async function handleLoginSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const apiKeyInput = document.getElementById('login-api-key').value.trim();
+            const errBox = document.getElementById('login-error-box');
+            const btn = document.getElementById('btn-login-submit');
+
+            errBox.classList.add('hidden');
+
+            let activeKey = appState.firebaseApiKey;
+            if (!isValidApiKey(activeKey) && isValidApiKey(apiKeyInput)) {
+                activeKey = apiKeyInput;
+                appState.firebaseApiKey = activeKey;
+                saveLocalCache();
+            }
+
+            if (!initFirebaseAuth(activeKey)) {
+                errBox.textContent = 'Cole a Chave da API da Web (Web API Key) do Firebase no campo acima.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Verificando...';
+
+            try {
+                await firebase.auth().signInWithEmailAndPassword(email, password);
+                document.getElementById('login-password').value = '';
+                showToast('Login realizado com sucesso!');
+            } catch (err) {
+                let msg = 'Não foi possível entrar. Verifique seu e-mail e senha.';
+                const code = err && err.code ? err.code : '';
+                if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                    msg = 'E-mail ou senha incorretos.';
+                } else if (code === 'auth/invalid-email') {
+                    msg = 'Formato de e-mail inválido.';
+                } else if (code === 'auth/too-many-requests') {
+                    msg = 'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
+                } else if (code === 'auth/operation-not-allowed') {
+                    msg = 'Ative o provedor E-mail/Senha no menu Authentication do Firebase.';
+                } else if (code === 'auth/api-key-not-valid') {
+                    msg = 'Chave da API (Web API Key) inválida. Confira nas Configurações do Projeto no Firebase.';
+                    document.getElementById('api-key-setup-box').classList.remove('hidden');
+                }
+                errBox.textContent = msg;
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Entrar no Painel';
+            }
+        }
+
+        async function logoutUser() {
+            try {
+                if (firebase.apps.length) {
+                    await firebase.auth().signOut();
+                }
+                showToast('Sessão encerrada.', 'info');
+            } catch (e) {
+                console.warn(e);
+            }
+        }
+
+        async function getAuthQueryParam() {
+            if (!firebase.apps.length) throw new Error('AUTH_NOT_READY');
+            const user = firebase.auth().currentUser;
+            if (!user) throw new Error('NOT_AUTHENTICATED');
+            const token = await user.getIdToken();
+            return `auth=${encodeURIComponent(token)}`;
         }
 
         /**
@@ -834,9 +1008,8 @@
             const input = document.getElementById('reset-password-input');
             const errEl = document.getElementById('reset-password-error');
             const btn = document.getElementById('btn-confirm-reset-data');
-            const senhaDigitada = input.value;
 
-            if (senhaDigitada !== 'Reboucas1@') {
+            if (input.value !== 'Reboucas1@') {
                 errEl.textContent = 'Senha incorreta. Tente novamente.';
                 errEl.classList.remove('hidden');
                 input.focus();
@@ -845,18 +1018,13 @@
             }
 
             const dbUrl = normalizeFirebaseBaseUrl(appState.firebaseUrl);
-            if (!dbUrl) {
-                errEl.textContent = 'Configure a URL do Firebase antes de zerar os dados.';
-                errEl.classList.remove('hidden');
-                return;
-            }
-
             errEl.classList.add('hidden');
             btn.disabled = true;
             btn.textContent = 'Zerando...';
 
             try {
-                const resp = await fetch(`${dbUrl}/leituras.json`, { method: 'DELETE' });
+                const authParam = await getAuthQueryParam();
+                const resp = await fetch(`${dbUrl}/leituras.json?${authParam}`, { method: 'DELETE' });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
                 appState.scans = [];
@@ -880,10 +1048,7 @@
         async function saveConfigToCloud(showToastMsg = '') {
             saveLocalCache();
             const dbUrl = normalizeFirebaseBaseUrl(appState.firebaseUrl);
-            if (!dbUrl) {
-                if (showToastMsg) showToast('Salvo localmente. Conecte o Firebase para sincronizar na nuvem.', 'info');
-                return;
-            }
+            if (!dbUrl) return;
 
             const payloadObj = {
                 shortBaseUrl: appState.shortBaseUrl || DEFAULT_SHORT_BASE_URL,
@@ -911,7 +1076,8 @@
             };
 
             try {
-                const resp = await fetch(`${dbUrl}/config.json`, {
+                const authParam = await getAuthQueryParam();
+                const resp = await fetch(`${dbUrl}/config.json?${authParam}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payloadObj)
@@ -920,7 +1086,7 @@
                 if (showToastMsg) showToast(showToastMsg);
             } catch (err) {
                 console.warn('Falha ao salvar config no Firebase:', err);
-                showToast('Erro ao salvar no Firebase. Verifique a URL e as Regras.', 'error');
+                showToast('Erro ao salvar no Firebase. Verifique se você está logado e as Regras.', 'error');
             }
         }
 
@@ -1005,7 +1171,7 @@
         }
 
         /**
-         * LEITURA E SINCRONIZAÇÃO COM O FIREBASE REALTIME DATABASE
+         * LEITURA E SINCRONIZAÇÃO AUTENTICADA COM O FIREBASE REALTIME DATABASE
          */
         function mapIncomingRecords(rawObjOrList) {
             if (!rawObjOrList) return [];
@@ -1077,10 +1243,10 @@
             const sub = document.getElementById('sync-last-update');
             if (isOnline) {
                 pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                pill.textContent = 'Firebase Conectado';
+                pill.textContent = 'Autenticado';
             } else {
                 pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                pill.textContent = 'Aguardando Firebase';
+                pill.textContent = 'Erro de Permissão';
             }
             sub.textContent = statusText;
         }
@@ -1089,18 +1255,16 @@
             const dbUrl = normalizeFirebaseBaseUrl(appState.firebaseUrl);
             const spinner = document.getElementById('sync-spinner-icon');
 
-            if (!dbUrl) {
-                updateSyncStatusUI('URL do Firebase não configurada', false);
-                return;
-            }
+            if (!dbUrl) return;
 
             if (spinner) spinner.classList.add('animate-spin');
             updateSyncStatusUI('Sincronizando lojas e leituras do Firebase...', true);
 
             try {
+                const authParam = await getAuthQueryParam();
                 const [cfgResp, scansResp] = await Promise.all([
-                    fetch(`${dbUrl}/config.json?_t=${Date.now()}`),
-                    fetch(`${dbUrl}/leituras.json?_t=${Date.now()}`)
+                    fetch(`${dbUrl}/config.json?${authParam}&_t=${Date.now()}`),
+                    fetch(`${dbUrl}/leituras.json?${authParam}&_t=${Date.now()}`)
                 ]);
 
                 if (!cfgResp.ok || !scansResp.ok) {
@@ -1131,9 +1295,9 @@
                 }
             } catch (err) {
                 console.warn('Erro ao sincronizar Firebase:', err);
-                updateSyncStatusUI('Sem conexão com o Firebase no momento', false);
+                updateSyncStatusUI('Verifique as Regras do Realtime Database', false);
                 if (showFeedback) {
-                    showToast('Não foi possível conectar ao Firebase. Verifique as Regras.', 'error');
+                    showToast('Erro de permissão no Firebase. Verifique as Regras publicadas.', 'error');
                 }
             } finally {
                 if (spinner) spinner.classList.remove('animate-spin');
@@ -1141,7 +1305,7 @@
         }
 
         /**
-         * EXPORTAR CSV (ABRE DIRETO NO EXCEL / PLANILHA GOOGLE)
+         * EXPORTAR CSV
          */
         function exportScansCsv() {
             const scoped = getScansByPeriod(globalPeriod);
@@ -1173,7 +1337,7 @@
         }
 
         /**
-         * CONSTRUÇÃO DE URLS CURTAS PARA QR CODES (GITHUB PAGES)
+         * CONSTRUÇÃO DE URLS CURTAS PARA QR CODES
          */
         function getQrBaseUrl() {
             const shortBase = (appState.shortBaseUrl || DEFAULT_SHORT_BASE_URL).trim();
@@ -1183,16 +1347,13 @@
         function buildStoreQrUrl(store, channel) {
             const base = getQrBaseUrl();
             const sep = base.includes('?') ? '&' : '?';
-            const lCode = store.shortCode || '1';
-            const cCode = channel.shortCode || '1';
-            return `${base}${sep}l=${encodeURIComponent(lCode)}&c=${encodeURIComponent(cCode)}`;
+            return `${base}${sep}l=${encodeURIComponent(store.shortCode || '1')}&c=${encodeURIComponent(channel.shortCode || '1')}`;
         }
 
         function buildInternalQrUrl(internalItem) {
             const base = getQrBaseUrl();
             const sep = base.includes('?') ? '&' : '?';
-            const aCode = internalItem.shortCode || '1';
-            return `${base}${sep}a=${encodeURIComponent(aCode)}`;
+            return `${base}${sep}a=${encodeURIComponent(internalItem.shortCode || '1')}`;
         }
 
         /**
@@ -1283,14 +1444,13 @@
             if (currentTab === 'settings') renderSettingsView();
             if (currentTab === 'tracking') {
                 document.getElementById('firebase-url-input').value = appState.firebaseUrl || '';
+                document.getElementById('firebase-apikey-input').value = appState.firebaseApiKey || '';
                 document.getElementById('tracking-short-base-input').value = appState.shortBaseUrl || '';
             }
         }
 
         /**
-         * =====================================================================
          * DASHBOARD
-         * =====================================================================
          */
         function setChartMode(mode) {
             currentChartMode = mode;
@@ -1421,10 +1581,7 @@
             if (timelineChartInstance) timelineChartInstance.destroy();
             timelineChartInstance = new Chart(ctx, {
                 type: currentChartMode,
-                data: {
-                    labels: labels.map(formatDateBR),
-                    datasets
-                },
+                data: { labels: labels.map(formatDateBR), datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -1581,9 +1738,7 @@
         }
 
         /**
-         * =====================================================================
          * GERADOR DE QR CODES (LOJAS)
-         * =====================================================================
          */
         function renderQRGenerator() {
             const storeFilter = document.getElementById('gen-filter-store').value;
@@ -1663,9 +1818,7 @@
         }
 
         /**
-         * =====================================================================
          * MÓDULO INDEPENDENTE: AÇÃO INTERNA
-         * =====================================================================
          */
         function renderInternalView() {
             const grid = document.getElementById('internal-cards-grid');
@@ -1778,7 +1931,7 @@
         }
 
         /**
-         * RENDERIZAÇÃO DO QR CODE EM TAMANHO AMPLIADO (192x192 PX NÍTIDOS)
+         * RENDERIZAÇÃO DO QR CODE
          */
         function renderQrIntoElement(elementId, text) {
             const el = document.getElementById(elementId);
@@ -1818,7 +1971,7 @@
         }
 
         /**
-         * EXPORTAÇÃO DE ETIQUETA PNG NÍTIDA (SEM BORRAR PIXELS)
+         * EXPORTAÇÃO DE ETIQUETA PNG NÍTIDA
          */
         function downloadQrLabel(domId, topLabel, mainTitle, observation) {
             const container = document.getElementById(domId);
@@ -1899,9 +2052,7 @@
         }
 
         /**
-         * =====================================================================
-         * CONFIGURAÇÕES: LOJAS (COM SELETOR DE COR) & CANAIS
-         * =====================================================================
+         * CONFIGURAÇÕES: LOJAS & CANAIS
          */
         function renderSettingsView() {
             document.getElementById('settings-short-base-url').value = appState.shortBaseUrl || '';
@@ -2111,12 +2262,14 @@
 
         function saveConnections() {
             const fbVal = normalizeFirebaseBaseUrl(document.getElementById('firebase-url-input').value);
+            const keyVal = document.getElementById('firebase-apikey-input').value.trim();
             const shortVal = document.getElementById('tracking-short-base-input').value.trim();
             if (!fbVal) {
                 showToast('Informe uma URL válida do Firebase Realtime Database.', 'error');
                 return;
             }
             appState.firebaseUrl = fbVal;
+            if (isValidApiKey(keyVal)) appState.firebaseApiKey = keyVal;
             appState.shortBaseUrl = shortVal || DEFAULT_SHORT_BASE_URL;
             saveConfigToCloud('Conexões salvas no Firebase!');
             syncRealScans(true);
@@ -2129,10 +2282,12 @@
                 () => {
                     const keepScans = appState.scans;
                     const keepUrl = appState.firebaseUrl;
+                    const keepKey = appState.firebaseApiKey;
                     const keepShort = appState.shortBaseUrl;
                     appState = createDefaultConfig();
                     appState.scans = keepScans;
                     appState.firebaseUrl = keepUrl;
+                    appState.firebaseApiKey = keepKey;
                     appState.shortBaseUrl = keepShort;
                     populateFilterDropdowns();
                     renderSettingsView();
@@ -2146,9 +2301,7 @@
          */
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalState();
-            populateFilterDropdowns();
-            switchTab('dashboard');
-            syncRealScans(false);
+            initFirebaseAuth(appState.firebaseApiKey);
         });
     </script>
 </body>

@@ -40,13 +40,17 @@
 
     <script>
         (function () {
-            const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzlJ_F4ckuENCgNQwM85NoV3sFZQsJ66nkFkD0J12ZH8ZukQdKOstODDS6dNujyFcWA/exec';
+            const FIREBASE_DB_URL = 'https://qr-codes-cc8dc-default-rtdb.firebaseio.com';
             const DESTINO_APP = 'https://onelink.to/yf8cad';
 
             const params = new URLSearchParams(window.location.search);
-            const l = (params.get('l') || params.get('L') || '').trim();
-            const c = (params.get('c') || params.get('C') || '').trim();
-            const a = (params.get('a') || params.get('A') || '').trim();
+            const lRaw = (params.get('l') || params.get('L') || params.get('loja') || '').trim();
+            const cRaw = (params.get('c') || params.get('C') || params.get('canal') || '').trim();
+            const aRaw = (params.get('a') || params.get('A') || params.get('interna') || '').trim();
+
+            const l = /^\d+$/.test(lRaw) ? String(parseInt(lRaw, 10)) : lRaw;
+            const c = /^\d+$/.test(cRaw) ? String(parseInt(cRaw, 10)) : cRaw;
+            const a = /^\d+$/.test(aRaw) ? String(parseInt(aRaw, 10)) : aRaw;
 
             let redirecionou = false;
             function irParaApp() {
@@ -55,27 +59,53 @@
                 window.location.replace(DESTINO_APP);
             }
 
+            function obterDataHoraFortaleza() {
+                const agora = new Date();
+                try {
+                    const partesData = new Intl.DateTimeFormat('en-CA', {
+                        timeZone: 'America/Fortaleza',
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit'
+                    }).format(agora);
+
+                    const horaStr = new Intl.DateTimeFormat('pt-BR', {
+                        timeZone: 'America/Fortaleza',
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    }).format(agora);
+
+                    return { data_iso: partesData, timestamp: horaStr };
+                } catch (e) {
+                    const y = agora.getFullYear();
+                    const m = String(agora.getMonth() + 1).padStart(2, '0');
+                    const d = String(agora.getDate()).padStart(2, '0');
+                    return { data_iso: `${y}-${m}-${d}`, timestamp: agora.toISOString() };
+                }
+            }
+
+            const dbBase = FIREBASE_DB_URL.replace(/\/+$/, '');
+
             if (l || c || a) {
-                const cbName = 'qrRegCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                window[cbName] = function () {
-                    irParaApp();
-                };
+                const { data_iso, timestamp } = obterDataHoraFortaleza();
+                const registro = a
+                    ? { tipo: 'ai', a: a, data_iso: data_iso, timestamp: timestamp }
+                    : { tipo: 'loja', l: l, c: c, data_iso: data_iso, timestamp: timestamp };
 
-                const qs = [
-                    'acao=registrar',
-                    l ? 'l=' + encodeURIComponent(l) : '',
-                    c ? 'c=' + encodeURIComponent(c) : '',
-                    a ? 'a=' + encodeURIComponent(a) : '',
-                    'callback=' + encodeURIComponent(cbName),
-                    '_t=' + Date.now()
-                ].filter(Boolean).join('&');
+                fetch(`${dbBase}/leituras.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(registro),
+                    keepalive: true
+                })
+                .then(function () { irParaApp(); })
+                .catch(function () { irParaApp(); });
 
-                const script = document.createElement('script');
-                script.src = APPS_SCRIPT_URL + '?' + qs;
-                script.onerror = function () { irParaApp(); };
-                document.body.appendChild(script);
-
-                setTimeout(irParaApp, 5500);
+                setTimeout(irParaApp, 2200);
             } else {
                 irParaApp();
             }

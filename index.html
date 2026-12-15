@@ -40,7 +40,7 @@
 
     <script>
         (function () {
-            const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYanosnlVra8Q4szkUZqlrAg1EJvQRQ6HZ8RoJmS2zUpyYBoSUIa17gFW5b2OZTmN4/exec';
+            const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzlJ_F4ckuENCgNQwM85NoV3sFZQsJ66nkFkD0J12ZH8ZukQdKOstODDS6dNujyFcWA/exec';
             const DESTINO_APP = 'https://onelink.to/yf8cad';
 
             const params = new URLSearchParams(window.location.search);
@@ -75,7 +75,7 @@
                 script.onerror = function () { irParaApp(); };
                 document.body.appendChild(script);
 
-                setTimeout(irParaApp, 3500);
+                setTimeout(irParaApp, 5500);
             } else {
                 irParaApp();
             }
